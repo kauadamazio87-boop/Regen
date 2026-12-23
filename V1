@@ -1,0 +1,75 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- ===== CONFIG =====
+local CONFIG = {
+    REGEN_RATE         = 5,      -- HP por segundo
+    REGEN_INTERVAL     = 0.25,   -- intervalo entre ticks (segundos)
+    REGEN_LIMIT        = 0.5,    -- limite de regen (0.5 = 50% da vida máxima; o resto fica com a regen passiva do Roblox)
+    TOGGLE_KEY         = Enum.KeyCode.R,
+    ENABLED_BY_DEFAULT = true,
+    DEBUG              = false,
+}
+-- ==================
+
+local enabled = CONFIG.ENABLED_BY_DEFAULT
+local currentHumanoid = nil
+local tickAccum = 0
+
+local function log(...)
+    if CONFIG.DEBUG then
+        print("[AutoRegen]", ...)
+    end
+end
+
+local function setupCharacter(char)
+    currentHumanoid = nil
+    local humanoid = char:WaitForChild("Humanoid", 5)
+    if not humanoid then
+        log("Humanoid não encontrado")
+        return
+    end
+    currentHumanoid = humanoid
+    log("Personagem configurado. MaxHealth:", humanoid.MaxHealth)
+end
+
+local function tick()
+    if not enabled then return end
+    if not currentHumanoid then return end
+    if currentHumanoid.Health <= 0 then return end
+
+    local maxHealth = currentHumanoid.MaxHealth
+    if maxHealth <= 0 then return end
+
+    local limit = maxHealth * CONFIG.REGEN_LIMIT
+    if currentHumanoid.Health < limit then
+        local heal = CONFIG.REGEN_RATE * CONFIG.REGEN_INTERVAL
+        currentHumanoid.Health = math.min(currentHumanoid.Health + heal, limit)
+    end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+    tickAccum = tickAccum + dt
+    if tickAccum >= CONFIG.REGEN_INTERVAL then
+        tickAccum = 0
+        tick()
+    end
+end)
+
+if player.Character then
+    setupCharacter(player.Character)
+end
+player.CharacterAdded:Connect(setupCharacter)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == CONFIG.TOGGLE_KEY then
+        enabled = not enabled
+        log("Regen:", enabled and "ON" or "OFF")
+    end
+end)
+
+log("Script carregado. Regen:", enabled and "ON" or "OFF", "| Toggle:", CONFIG.TOGGLE_KEY.Name)
