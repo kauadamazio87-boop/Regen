@@ -4,36 +4,42 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 
--- ===== CONFIG =====
-local CONFIG = {
-    REGEN_RATE         = 5,      -- HP por segundo
-    REGEN_INTERVAL     = 0.25,   -- intervalo entre ticks (segundos)
-    REGEN_LIMIT        = 0.5,    -- limite de regen (0.5 = 50% da vida máxima; o resto fica com a regen passiva do Roblox)
-    TOGGLE_KEY         = Enum.KeyCode.R,
-    ENABLED_BY_DEFAULT = true,
-    DEBUG              = false,
-}
--- ==================
+-- Carrega Rayfield
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
 
-local enabled = CONFIG.ENABLED_BY_DEFAULT
+local Window = Rayfield:CreateWindow({
+    Name = "Auto Regen",
+    LoadingTitle = "Auto Regen",
+    LoadingSubtitle = "by você",
+    Theme = "Default",
+    ToggleUIKeybind = "K",
+    ConfigurationSaving = {
+        Enabled = false,
+    },
+    Discord = { Enabled = false },
+    KeySystem = false,
+})
+
+local Tab = Window:CreateTab("Config", nil)
+
+-- ===== ESTADO =====
+local enabled = true
 local currentHumanoid = nil
 local tickAccum = 0
 
-local function log(...)
-    if CONFIG.DEBUG then
-        print("[AutoRegen]", ...)
-    end
-end
+local CONFIG = {
+    REGEN_RATE = 5,
+    REGEN_INTERVAL = 0.25,
+    REGEN_LIMIT = 0.5,
+}
 
+-- ===== LÓGICA =====
 local function setupCharacter(char)
     currentHumanoid = nil
     local humanoid = char:WaitForChild("Humanoid", 5)
-    if not humanoid then
-        log("Humanoid não encontrado")
-        return
+    if humanoid then
+        currentHumanoid = humanoid
     end
-    currentHumanoid = humanoid
-    log("Personagem configurado. MaxHealth:", humanoid.MaxHealth)
 end
 
 local function tick()
@@ -64,12 +70,61 @@ if player.Character then
 end
 player.CharacterAdded:Connect(setupCharacter)
 
+-- ===== UI =====
+Tab:CreateToggle({
+    Name = "Ativar Regen",
+    CurrentValue = true,
+    Flag = "RegenEnabled",
+    Callback = function(value)
+        enabled = value
+    end,
+})
+
+Tab:CreateSlider({
+    Name = "Taxa de Regen (HP/s)",
+    Range = {0, 100},
+    Increment = 1,
+    Suffix = "HP/s",
+    CurrentValue = 5,
+    Flag = "RegenRate",
+    Callback = function(value)
+        CONFIG.REGEN_RATE = value
+    end,
+})
+
+Tab:CreateSlider({
+    Name = "Intervalo (segundos)",
+    Range = {0.05, 2},
+    Increment = 0.05,
+    Suffix = "s",
+    CurrentValue = 0.25,
+    Flag = "RegenInterval",
+    Callback = function(value)
+        CONFIG.REGEN_INTERVAL = value
+    end,
+})
+
+Tab:CreateSlider({
+    Name = "Limite de Regen (% da vida)",
+    Range = {0.1, 1.0},
+    Increment = 0.05,
+    Suffix = "",
+    CurrentValue = 0.5,
+    Flag = "RegenLimit",
+    Callback = function(value)
+        CONFIG.REGEN_LIMIT = value
+    end,
+})
+
+-- Toggle por tecla (opcional, mantido do original)
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
-    if input.KeyCode == CONFIG.TOGGLE_KEY then
+    if input.KeyCode == Enum.KeyCode.R then
         enabled = not enabled
-        log("Regen:", enabled and "ON" or "OFF")
+        Rayfield:Notify({
+            Title = "Auto Regen",
+            Content = enabled and "Ligado" or "Desligado",
+            Duration = 2,
+        })
     end
 end)
-
-log("Script carregado. Regen:", enabled and "ON" or "OFF", "| Toggle:", CONFIG.TOGGLE_KEY.Name)
