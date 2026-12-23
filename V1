@@ -28,9 +28,9 @@ local currentHumanoid = nil
 local tickAccum = 0
 
 local CONFIG = {
-    REGEN_RATE = 5,
+    REGEN_RATE = 25,
     REGEN_INTERVAL = 0.25,
-    REGEN_LIMIT = 0.5,
+    REGEN_LIMIT = 10,
 }
 
 -- ===== LÓGICA =====
